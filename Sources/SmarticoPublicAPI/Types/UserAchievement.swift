@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -27,6 +27,7 @@ public struct UserAchievement: Codable, Hashable, Sendable {
     public var related_games: [AchRelatedGame]?
     public var active_from_ts: Int64?
     public var active_till_ts: Int64?
+    public var activity_period_next_start_ts: Int64?
     public var ach_categories: [Double]?
     public var recurring_quantity: Double?
     public var completed_count: Int64?
@@ -65,6 +66,7 @@ public struct UserAchievement: Codable, Hashable, Sendable {
         related_games: [AchRelatedGame]? = nil,
         active_from_ts: Int64? = nil,
         active_till_ts: Int64? = nil,
+        activity_period_next_start_ts: Int64? = nil,
         ach_categories: [Double]? = nil,
         recurring_quantity: Double? = nil,
         completed_count: Int64? = nil,
@@ -102,6 +104,7 @@ public struct UserAchievement: Codable, Hashable, Sendable {
         self.related_games = related_games
         self.active_from_ts = active_from_ts
         self.active_till_ts = active_till_ts
+        self.activity_period_next_start_ts = activity_period_next_start_ts
         self.ach_categories = ach_categories
         self.recurring_quantity = recurring_quantity
         self.completed_count = completed_count
@@ -142,6 +145,7 @@ public struct UserAchievement: Codable, Hashable, Sendable {
         self.related_games = try c.lenientList(AchRelatedGame.self, "related_games")
         self.active_from_ts = try c.lenientInt64("active_from_ts")
         self.active_till_ts = try c.lenientInt64("active_till_ts")
+        self.activity_period_next_start_ts = try c.lenientInt64("activity_period_next_start_ts")
         self.ach_categories = try c.lenientList(Double.self, "ach_categories")
         self.recurring_quantity = try c.lenientDouble("recurring_quantity")
         self.completed_count = try c.lenientInt64("completed_count")

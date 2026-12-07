@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -272,8 +272,8 @@ public struct SAWTemplateUI: Codable, Hashable, Sendable {
     /// widget loads `custom_game_url` in an iframe instead of rendering the
     /// built-in game.  `saw_game_type_id` still reports the original type, so
     /// treat this flag — not the type — as the answer to "is this played as a
-    /// custom game", together with `SAWGameType.CustomMinigame`, which is always
-    /// played that way.
+    /// custom game", together with `SAWGameType.CustomMinigame` and
+    /// `SAWGameType.Bingo`, which are always played that way.
     ///
     /// When `false` or omitted, the template is played as its own game type.
     /// Back-Office label: _"Use Custom Game"_.
@@ -302,6 +302,16 @@ public struct SAWTemplateUI: Codable, Hashable, Sendable {
     /// The seed window is the range of seeds that can be used to generate the map.
     /// The seed window is used to ensure that the map is generated the same way for each player.
     public var voyager_seed_window_min: Double?
+    /// Seconds, counted from the spin, within which a game that can be lost
+    /// must finalise the spin with `miniGameWinAcknowledgeRequest` (won, or
+    /// `{ lose: true }`). Once it passes, the server finalises the spin as
+    /// LOST: no prize is credited and it returns to the prize pool. A later
+    /// acknowledge (win or lose) changes nothing.
+    ///
+    /// When omitted, an unfinalised spin is finalised as WON after a short
+    /// server-side delay (about 1–3 minutes). Values below 120 count as 120.
+    /// Keep the whole round, from the spin to the result, shorter than this.
+    public var lose_ack_delay_seconds: Int64?
     /// Sent by the server but absent from the TS declaration (parity fix).
     public var custom_section_menu_img: String?
     /// Sent by the server but absent from the TS declaration (parity fix).
@@ -366,6 +376,7 @@ public struct SAWTemplateUI: Codable, Hashable, Sendable {
         standalone_width: String? = nil,
         standalone_height: String? = nil,
         voyager_seed_window_min: Double? = nil,
+        lose_ack_delay_seconds: Int64? = nil,
         custom_section_menu_img: String? = nil,
         relative_period_timezone: Int64? = nil,
         weekdays: [Int64]? = nil
@@ -426,6 +437,7 @@ public struct SAWTemplateUI: Codable, Hashable, Sendable {
         self.standalone_width = standalone_width
         self.standalone_height = standalone_height
         self.voyager_seed_window_min = voyager_seed_window_min
+        self.lose_ack_delay_seconds = lose_ack_delay_seconds
         self.custom_section_menu_img = custom_section_menu_img
         self.relative_period_timezone = relative_period_timezone
         self.weekdays = weekdays
@@ -489,6 +501,7 @@ public struct SAWTemplateUI: Codable, Hashable, Sendable {
         self.standalone_width = try c.lenientString("standalone_width")
         self.standalone_height = try c.lenientString("standalone_height")
         self.voyager_seed_window_min = try c.lenientDouble("voyager_seed_window_min")
+        self.lose_ack_delay_seconds = try c.lenientInt64("lose_ack_delay_seconds")
         self.custom_section_menu_img = try c.lenientString("custom_section_menu_img")
         self.relative_period_timezone = try c.lenientInt64("relative_period_timezone")
         self.weekdays = try c.lenientList(Int64.self, "weekdays")

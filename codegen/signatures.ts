@@ -94,13 +94,21 @@ for (const f of files) {
         const ptype = decl.slice(colon + 1).trim();
         // `label name: T` is called as `label:`; `_ name: T` positionally, so compare `name`
         const pname = (names[0] === '_' ? names[names.length - 1] : names[0]).replace(/`/g, '');
-        return { name: pname, optional: def.length > 0 || ptype.endsWith('?'), type: ptype };
+        // a variadic `T...` accepts zero arguments, like a JS rest param
+        return { name: pname, optional: def.length > 0 || ptype.endsWith('?') || ptype.endsWith('...'), type: ptype };
       });
     sw.set(name, { name, params, returns: returns.trim() });
   }
 }
 
 // ---- compare -----------------------------------------------------------------
+/** TS numeric enums the generator emits as Swift namespaces of `Int64` constants: their values travel as Int64. */
+const TYPES_DIR = path.join(SWIFT_DIR, '..', 'Types');
+const INT_CONSTANTS = new Set(
+  fs.readdirSync(TYPES_DIR)
+    .filter((f) => /public enum \w+ \{\s*public static let \w+: Int64/.test(fs.readFileSync(path.join(TYPES_DIR, f), 'utf8')))
+    .map((f) => f.replace(/\.swift$/, '')),
+);
 /** JS uses snake_case params, Swift camelCase — compare on a normalized form. */
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 /** `[T]` is a list; `[String: T]` is a map. */
@@ -117,7 +125,8 @@ function returnsMatch(jsRet: string, swRet: string): boolean {
   const swCore = swList ? swift.replace(/^\[(.*)\]$/, '$1') : swift;
   // TS `number` has no width; Swift must pick one
   const NUMERIC = new Set(['number', 'long', 'int', 'int64', 'double', 'float']);
-  if (NUMERIC.has(norm(jsCore)) && NUMERIC.has(norm(swCore))) return true;
+  const numeric = (t: string) => NUMERIC.has(norm(t)) || INT_CONSTANTS.has(t);
+  if (numeric(jsCore) && numeric(swCore)) return true;
   // TS `void` is Swift's Void
   const VOID = new Set(['void', 'unit', 'undefined', '']);
   if (VOID.has(norm(jsCore)) && VOID.has(norm(swCore))) return true;

@@ -50,6 +50,12 @@ public enum Smartico {
         return conn
     }
 
+    /** Reconnect now when the connection dropped and waits for its next attempt
+     * (e.g. on a network-restored event). The SDK does it itself on app foreground. */
+    public static func reconnect() {
+        connection?.reconnect()
+    }
+
     /** The typed data surface — e.g. `Smartico.api.getLevels()`. */
     public static var api: SmarticoApi { require().api }
 

@@ -89,8 +89,9 @@ extension SmarticoApi {
         try await checkSegmentListMatch(segment_ids: [segment_id]).first?.is_matching == true
     }
 
-    /** Check several segments in one round-trip. */
-    public func checkSegmentListMatch(segment_ids: [Int64]) async throws -> [TSegmentCheckResult] {
+    /** Check several segments in one round-trip; extra ids may follow as `more:` arguments. */
+    public func checkSegmentListMatch(segment_ids: [Int64], more: Int64...) async throws -> [TSegmentCheckResult] {
+        let segment_ids = segment_ids + more
         let r = try await conn.request(
             cid: ClassId.CHECK_SEGMENT_MATCH_REQUEST,
             expectCid: ClassId.CHECK_SEGMENT_MATCH_RESPONSE,

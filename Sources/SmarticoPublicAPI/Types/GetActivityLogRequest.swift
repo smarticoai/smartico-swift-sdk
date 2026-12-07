@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -16,6 +16,8 @@ public struct GetActivityLogRequest: Codable, Hashable, Sendable {
     public var types: [Double]?
     /// Optional filter — {@link PointChangeSourceType} values to include.
     public var src_types: [Double]?
+    /// Optional — `true` requests the full activity feed (all activity kinds); omitted returns wallet changes only.
+    public var new_format: Bool?
 
     public init(
         cid: Double? = nil,
@@ -27,7 +29,8 @@ public struct GetActivityLogRequest: Codable, Hashable, Sendable {
         limit: Double? = nil,
         offset: Double? = nil,
         types: [Double]? = nil,
-        src_types: [Double]? = nil
+        src_types: [Double]? = nil,
+        new_format: Bool? = nil
     ) {
         self.cid = cid
         self.ts = ts
@@ -39,6 +42,7 @@ public struct GetActivityLogRequest: Codable, Hashable, Sendable {
         self.offset = offset
         self.types = types
         self.src_types = src_types
+        self.new_format = new_format
     }
 
     public init(from decoder: Decoder) throws {
@@ -53,6 +57,7 @@ public struct GetActivityLogRequest: Codable, Hashable, Sendable {
         self.offset = try c.lenientDouble("offset")
         self.types = try c.lenientList(Double.self, "types")
         self.src_types = try c.lenientList(Double.self, "src_types")
+        self.new_format = try c.lenientBool("new_format")
     }
 }
 // Inherited fields from ProtocolMessage are flattened above.

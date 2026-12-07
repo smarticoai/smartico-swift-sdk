@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -29,4 +29,10 @@ public enum PublicLabelSettings {
     public static let _system_leader_board_mask_username: String = "_system_leader_board_mask_username"
     public static let _system_gamification_mask_username: String = "_system_gamification_mask_username"
     public static let INBOX_PUBLIC_CDN: String = "INBOX_PUBLIC_CDN"
+    public static let CHAT_ENABLED: String = "CHAT_ENABLED"
+    public static let CHAT_API_URL: String = "CHAT_API_URL"
+    public static let CHAT_BUBBLE_WIDGET_URL: String = "CHAT_BUBBLE_WIDGET_URL"
+    public static let CHAT_WIDGET_URL: String = "CHAT_WIDGET_URL"
+    public static let CHAT_DISABLE_ON_URLS: String = "CHAT_DISABLE_ON_URLS"
+    public static let CHAT_LAYOUT: String = "CHAT_LAYOUT"
 }

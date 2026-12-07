@@ -128,7 +128,12 @@ extension JSON {
         case let n as NSNumber:
             // Swift Bool bridges to the CFBoolean singletons; any other number
             // (Int, Double, a JSONSerialization 1) is a CFNumber.
-            if CFGetTypeID(n) == CFBooleanGetTypeID() {
+            #if canImport(Darwin)
+            let isBool = CFGetTypeID(n) == CFBooleanGetTypeID()
+            #else
+            let isBool = String(cString: n.objCType) == "c" // Linux Foundation: a Bool NSNumber is a char
+            #endif
+            if isBool {
                 self = .bool(n.boolValue)
             } else {
                 self = .number(n.doubleValue)

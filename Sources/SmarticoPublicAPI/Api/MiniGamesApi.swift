@@ -2,11 +2,23 @@ import Foundation
 
 extension SmarticoApi {
     /** Mini-games (spin-a-wheel, scratch card, match-X, lootbox, …) available to the user. */
-    public func getMiniGames() async throws -> [TMiniGameTemplate] {
-        try await call(
+    /**
+     * Mini-games of the user. `saw_template_ids`: only these games (a deep link
+     * to one game); an empty list returns none. `only_visible`: leave out the
+     * games a lobby hides.
+     */
+    public func getMiniGames(saw_template_ids: [Int64]? = nil, only_visible: Bool = false) async throws -> [TMiniGameTemplate] {
+        var payload: JSONObject = [:]
+        if let ids = saw_template_ids {
+            if ids.isEmpty { return [] }
+            payload["saw_template_ids"] = .array(ids.map { JSON($0) })
+        }
+        if only_visible { payload["only_visible"] = true }
+        return try await call(
             cid: ClassId.SAW_GET_SPINS_REQUEST,
             expectCid: ClassId.SAW_GET_SPINS_RESPONSE,
-            SAWGetTemplatesResponse.self
+            SAWGetTemplatesResponse.self,
+            payload: payload
         ).templates.orEmpty().toTMiniGames()
     }
 }

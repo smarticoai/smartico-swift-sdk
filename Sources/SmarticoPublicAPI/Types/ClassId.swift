@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -147,6 +147,7 @@ public enum ClassId {
     public static let REGISTER_PUSH_NOTIFICATIONS_TOKEN_REQ: Int = 1003
     public static let REGISTER_PUSH_NOTIFICATIONS_TOKEN_RESP: Int = 2003
     public static let FORM_SHOW_PUSH: Int = 1050
+    public static let CUSTOM_EVENT_PUSH: Int = 1051
     public static let CLIENT_DEBUG_REQUEST: Int = 77777
     public static let UNSUPPORTED_COMMAND: Int = 99999
 }

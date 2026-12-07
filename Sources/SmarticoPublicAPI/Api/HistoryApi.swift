@@ -20,16 +20,27 @@ extension SmarticoApi {
             expectCid: ClassId.GET_SAW_HISTORY_RESPONSE,
             SAWWinningHistoryResponse.self,
             payload: payload
-        ).prizes.orEmpty().map {
-            TSawHistory(
-                template: $0.template,
-                saw_template_id: $0.saw_template_id,
-                saw_prize_id: $0.saw_prize_id,
-                prize_amount: $0.prize_amount,
-                client_request_id: $0.client_request_id,
-                is_claimed: $0.is_claimed,
-                create_date_ts: $0.create_date_ts,
-                acknowledge_date_ts: $0.acknowledge_date_ts
+        ).prizes.orEmpty().map { r in
+            let prize = r.prize ?? r.template?.prizes?.first { $0.saw_prize_id == r.saw_prize_id }
+            return TSawHistory(
+                // protocol v2 rows have no template: keep a small one from the flat fields
+                template: r.template ?? SAWTemplate(
+                    saw_template_id: r.saw_template_id,
+                    saw_game_type_id: r.saw_game_type_id,
+                    saw_template_ui_definition: SAWTemplateUI(name: r.saw_template_name, thumbnail: r.saw_template_thumbnail),
+                    prizes: prize.map { [$0] } ?? []
+                ),
+                saw_template_id: r.saw_template_id,
+                saw_prize_id: r.saw_prize_id,
+                prize_amount: r.prize_amount,
+                client_request_id: r.client_request_id,
+                is_claimed: r.is_claimed,
+                create_date_ts: r.create_date_ts,
+                acknowledge_date_ts: r.acknowledge_date_ts,
+                saw_game_type_id: r.saw_game_type_id ?? r.template?.saw_game_type_id,
+                saw_template_name: r.saw_template_name ?? r.template?.saw_template_ui_definition?.name,
+                saw_template_thumbnail: r.saw_template_thumbnail ?? r.template?.saw_template_ui_definition?.thumbnail,
+                prize: prize
             )
         }
     }

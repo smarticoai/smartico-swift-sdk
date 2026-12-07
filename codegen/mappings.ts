@@ -64,6 +64,9 @@ export const EXTRA_FIELDS: Record<string, Record<string, string>> = {
   BonusTemplateMetaMap: {
     name: 'String',
   },
+  ActivityLogEntry: {
+    source_entity_id: 'Int64',
+  },
   SAWTemplateUI: {
     custom_section_menu_img: 'String',
     relative_period_timezone: 'Int64',

@@ -1,11 +1,11 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
 
 /// GamePickRoundRequestParams extends base params with a specific round ID
 public struct GamePickRoundRequestParams: Codable, Hashable, Sendable {
-    /// ID of the MatchX or Quiz game template. The only field the consumer supplies.
+    /// ID of the MatchX, Quiz or Bingo game template. The only field the consumer supplies.
     public var saw_template_id: Int64?
     /// External user ID. Injected by the SDK from the active session; consumers omit it.
     public var ext_user_id: String?

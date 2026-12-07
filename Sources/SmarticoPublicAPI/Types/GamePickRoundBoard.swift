@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -47,7 +47,7 @@ public struct GamePickRoundBoard: Codable, Hashable, Sendable {
     public var events_total: Double?
     /// Number of events that have been resolved
     public var events_resolved: Double?
-    /// Scoring method used for this round
+    /// What players predict in this round and how it is scored: exact score or difference in goals (MatchX only)
     public var score_type_id: Int64?
     /// How events are ordered for display
     public var order_events: Int64?

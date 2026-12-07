@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -38,6 +38,8 @@ public struct TMissionOrBadge: Codable, Hashable, Sendable {
     public var active_from_ts: Int64?
     /// Holds time till mission will become unavailable, for the missions that are targeted to be available from specific date/time
     public var active_till_ts: Int64?
+    /// Time (epoch ms) when a mission that is available only on some weekdays or days of the month opens next. Set only while the mission is outside its active days and is shown before it opens; absent when it is open now or has no such limit
+    public var activity_period_next_start_ts: Int64?
     /// The date when the mission was started, relevant for the time limited missions, also indicating opt-it date for mission that requires opt-in and unlock date for Locked mission.
     public var dt_start: Int64?
     /// The progress of the mission in percents calculated as the aggregated relative percentage of all tasks
@@ -126,6 +128,7 @@ public struct TMissionOrBadge: Codable, Hashable, Sendable {
         time_limit_ms: Int64? = nil,
         active_from_ts: Int64? = nil,
         active_till_ts: Int64? = nil,
+        activity_period_next_start_ts: Int64? = nil,
         dt_start: Int64? = nil,
         progress: Double? = nil,
         cta_action: String? = nil,
@@ -174,6 +177,7 @@ public struct TMissionOrBadge: Codable, Hashable, Sendable {
         self.time_limit_ms = time_limit_ms
         self.active_from_ts = active_from_ts
         self.active_till_ts = active_till_ts
+        self.activity_period_next_start_ts = activity_period_next_start_ts
         self.dt_start = dt_start
         self.progress = progress
         self.cta_action = cta_action
@@ -225,6 +229,7 @@ public struct TMissionOrBadge: Codable, Hashable, Sendable {
         self.time_limit_ms = try c.lenientInt64("time_limit_ms")
         self.active_from_ts = try c.lenientInt64("active_from_ts")
         self.active_till_ts = try c.lenientInt64("active_till_ts")
+        self.activity_period_next_start_ts = try c.lenientInt64("activity_period_next_start_ts")
         self.dt_start = try c.lenientInt64("dt_start")
         self.progress = try c.lenientDouble("progress")
         self.cta_action = try c.lenientString("cta_action")

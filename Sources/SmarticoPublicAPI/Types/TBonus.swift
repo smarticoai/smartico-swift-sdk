@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -21,8 +21,10 @@ public struct TBonus: Codable, Hashable, Sendable {
     public var label_bonus_template_id: Int64?
     /// Lifecycle status; see {@link BonusStatus}.
     public var bonus_status_id: Int64?
-    /// Template-level display metadata (operator-configured, identical
-    /// across all bonuses from the same template).
+    /// Template-level display metadata (operator-configured). A `{{amount}}`
+    /// placeholder in `description` / `acknowledge` is already replaced with the
+    /// amount this bonus was given with (dynamic bonuses, jackpot wins), rounded
+    /// to 2 decimals; it is empty when the bonus has no amount.
     public var label_bonus_template_meta_map: BonusTemplateMetaMap?
     /// Instance-level display metadata (per-issuance; carries the
     /// dynamic amount computed at award time).

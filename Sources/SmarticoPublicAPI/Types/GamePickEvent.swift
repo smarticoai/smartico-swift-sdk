@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -17,9 +17,11 @@ public struct GamePickEvent: Codable, Hashable, Sendable {
     public var event_meta: GamePickEventMeta?
     /// Whether the current user has submitted a prediction for this event
     public var user_placed_bet: Bool?
-    /// User's predicted score for team 1 (MatchX only). Can be a number or a range object
+    /// User's prediction for team 1 (MatchX only). A number (the predicted score) in an ExactScore round; in a
+    /// PointsDifference round a `{ from, to }` margin band when team 1 is the predicted winner, `0` otherwise.
+    /// See {@link GamePickScoreType}.
     public var team1_user_selection: JSON?
-    /// User's predicted score for team 2 (MatchX only). Can be a number or a range object
+    /// User's prediction for team 2 (MatchX only). Same format as `team1_user_selection`, for team 2.
     public var team2_user_selection: JSON?
     /// User's selected answer (Quiz only). Value depends on market type (e.g. '1', '2', 'x', 'yes', 'no')
     public var user_selection: String?

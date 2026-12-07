@@ -161,6 +161,8 @@ extension SmarticoApi {
     /**
      * The user's points/gems/diamonds history within a time window (epoch seconds).
      * `from`/`to` page the result; the server caps a page at 50 entries.
+     * `new_format: true` returns the full activity feed (all activity kinds) where it is
+     * enabled; `types` and `src_types` filter only together with it.
      */
     public func getActivityLog(
         startTimeSeconds: Int64,
@@ -168,7 +170,8 @@ extension SmarticoApi {
         from: Int,
         to: Int,
         types: [Int64]? = nil,
-        src_types: [Int64]? = nil
+        src_types: [Int64]? = nil,
+        new_format: Bool = false
     ) async throws -> [TActivityLog] {
         var payload: JSONObject = [
             "startTimeSeconds": JSON(startTimeSeconds),
@@ -178,6 +181,7 @@ extension SmarticoApi {
         ]
         if let list = types { payload["types"] = .array(list.map { JSON($0) }) }
         if let list = src_types { payload["src_types"] = .array(list.map { JSON($0) }) }
+        if new_format { payload["new_format"] = true }
         let r = try await call(
             cid: ClassId.GET_POINT_HISTORY_REQUEST,
             expectCid: ClassId.GET_POINT_HISTORY_RESPONSE,
@@ -185,6 +189,22 @@ extension SmarticoApi {
             payload: payload
         )
         return r.logHistory.orEmpty().map { $0.toTActivityLog() }
+    }
+
+    /**
+     * The activity types (`ActivityLogActivities` values) that exist for the user's brand,
+     * for an activity-type filter. Empty when the full activity feed is off or the server
+     * does not report them: show every filter option then.
+     */
+    public func getActivityLogAvailableTypes() async throws -> [Int64] {
+        let now = Int64(Date().timeIntervalSince1970)
+        let r = try await call(
+            cid: ClassId.GET_POINT_HISTORY_REQUEST,
+            expectCid: ClassId.GET_POINT_HISTORY_RESPONSE,
+            GetActivityLogResponse.self,
+            payload: ["startTimeSeconds": JSON(now - 60), "endTimeSeconds": JSON(now), "limit": 1, "offset": 0, "new_format": true]
+        )
+        return r.availableTypes.orEmpty()
     }
 
     /** Mark every inbox message as read. */
@@ -248,14 +268,19 @@ extension ActivityLogEntry {
             type: balanceType,
             // `amount` carries the real delta; points rows may carry it in `points_collected` instead (JS: `amount ?? points_collected`)
             amount: amount ?? points_collected.map { Double($0) },
-            balance: balance ?? user_points_balance.map { Double($0) },
+            balance: user_points_balance.map { Double($0) } ?? balance,
             total_ever: user_points_ever.map { Double($0) },
             source_type_id: source_type_id,
             activity_type_id: activityTypeId,
             context_value_1: ctx_1,
             meta: ctx_meta,
+            // the entity name travels inside the context meta, not as a top-level field
+            source_entity_name: ctx_meta?.name,
+            source_entity_id: source_entity_id,
             source_reference_id: source_ref_id,
-            source_root_id: source_root_id
+            source_root_id: source_root_id,
+            is_wallet_entry: activityTypeId == nil
+                || [ActivityLogActivities.Gems, ActivityLogActivities.Diamonds, ActivityLogActivities.Points].contains(activityTypeId!)
         )
     }
 }

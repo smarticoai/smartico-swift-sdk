@@ -47,6 +47,12 @@ public let PUSH_EVENT_NAMES: [Int: String] = [
 
 public let SDK_VERSION = "smartico-swift-0.0.1"
 
+/** Protocol version sent in INIT; the server answers the agreed one in `payload.pv`. */
+public let PROTOCOL_VERSION = 2
+
+/** Delays between reconnect attempts; the last one repeats. */
+let RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 10000]
+
 /** Send a proactive PING once the server has been silent this long. */
 public let NO_MESSAGE_TIMER_MS = 29_000
 

@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -17,5 +17,6 @@ public enum SAWGameTypeName {
     public static let Plinko: String = "plinko"
     public static let CoinFlip: String = "coin_flip"
     public static let CustomMinigame: String = "custom_minigame"
+    public static let Bingo: String = "bingo"
     public static let Unknown: String = "unknown"
 }

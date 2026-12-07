@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -35,6 +35,8 @@ public struct ActivityLogEntry: Codable, Hashable, Sendable {
     public var user_points_ever: Int64?
     /// Placeholder on points rows (`-1`) — read `amount` for the real delta.
     public var points_collected: Int64?
+    /// Sent by the server but absent from the TS declaration (parity fix).
+    public var source_entity_id: Int64?
 
     public init(
         create_date: JSON? = nil,
@@ -50,7 +52,8 @@ public struct ActivityLogEntry: Codable, Hashable, Sendable {
         balance: Double? = nil,
         user_points_balance: Int64? = nil,
         user_points_ever: Int64? = nil,
-        points_collected: Int64? = nil
+        points_collected: Int64? = nil,
+        source_entity_id: Int64? = nil
     ) {
         self.create_date = create_date
         self.user_ext_id = user_ext_id
@@ -66,6 +69,7 @@ public struct ActivityLogEntry: Codable, Hashable, Sendable {
         self.user_points_balance = user_points_balance
         self.user_points_ever = user_points_ever
         self.points_collected = points_collected
+        self.source_entity_id = source_entity_id
     }
 
     public init(from decoder: Decoder) throws {
@@ -84,5 +88,6 @@ public struct ActivityLogEntry: Codable, Hashable, Sendable {
         self.user_points_balance = try c.lenientInt64("user_points_balance")
         self.user_points_ever = try c.lenientInt64("user_points_ever")
         self.points_collected = try c.lenientInt64("points_collected")
+        self.source_entity_id = try c.lenientInt64("source_entity_id")
     }
 }

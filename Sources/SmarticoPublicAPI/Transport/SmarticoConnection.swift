@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking // URLSession on Linux
+#endif
 
 /**
  * Headless Smartico transport.
@@ -9,7 +12,10 @@ import Foundation
  *  - correlates responses to requests by uuid (with a cid fallback — the
  *    server does NOT echo the request uuid for every response type),
  *  - keeps the connection alive with PING/PONG (29s of silence → PING),
- *  - resets and reconnects on close.
+ *  - resets and reconnects on close (1, 2, 4, 8, then every 10 s; at once
+ *    when the app returns to the foreground),
+ *  - stores the INIT settings and the level map with their hash, so the
+ *    server does not send them again while they are unchanged.
  *
  * Threading model: all mutable state lives inside this actor — the Swift form
  * of the Kotlin single-thread `loop` dispatcher — so the protocol state machine
@@ -77,6 +83,20 @@ public actor SmarticoConnection {
 
     private var keepalive: Task<Void, Never>?
     private var flusher: Task<Void, Never>?
+    private var reconnectTask: Task<Void, Never>?
+    private var reconnectAttempt = 0
+    private var foregroundObserver: NSObjectProtocol?
+
+    /** A stored server copy and the hash the server gave it. */
+    private struct StoredCopy {
+        let h: String
+        let v: JSON
+    }
+
+    /** The stored settings whose hash the last INIT sent. */
+    private var initSent: StoredCopy?
+    /** The socket was reopened once to get full settings (see applyStoredSettings). */
+    private var initResent = false
 
     /** The label key this connection serves (avatar/CDN URL derivation). */
     public nonisolated let label: String
@@ -153,10 +173,22 @@ public actor SmarticoConnection {
         post { [self] conn in
             withExtendedLifetime(self) {}
             conn.closedByUser = true
+            conn.reconnectTask?.cancel(); conn.reconnectTask = nil
+            if let o = conn.foregroundObserver { NotificationCenter.default.removeObserver(o) }
+            conn.foregroundObserver = nil
             conn.flusher?.cancel(); conn.flusher = nil
             conn.keepalive?.cancel(); conn.keepalive = nil
             conn.ws?.cancel(with: .normalClosure, reason: nil)
         }
+    }
+
+    /**
+     * Reconnect now when the socket dropped and waits for its next attempt
+     * (e.g. on a network-restored event). The SDK does it itself when the app
+     * returns to the foreground.
+     */
+    public nonisolated func reconnect() {
+        post { $0.reconnectIfWaiting() }
     }
 
     /**
@@ -205,6 +237,13 @@ public actor SmarticoConnection {
         payload: JSONObject = [:],
         extUserId: String? = nil
     ) async throws -> JSONObject {
+        if cid == ClassId.GET_LEVEL_MAP_REQUEST {
+            return try await requestLevelMap(expectCid: expectCid, payload: payload, extUserId: extUserId)
+        }
+        return try await enqueue(cid: cid, expectCid: expectCid, payload: payload, extUserId: extUserId)
+    }
+
+    private func enqueue(cid: Int, expectCid: Int, payload: JSONObject, extUserId: String?) async throws -> JSONObject {
         let uuid = guid()
         let msg = envelope(cid, uuid, payload, extUserId)
         let timeoutNs = UInt64(max(0, opts.requestTimeoutMs)) * 1_000_000
@@ -368,7 +407,16 @@ public actor SmarticoConnection {
     // -- internals ------------------------------------------------------------
 
     private func doConnect() {
+        if ws != nil { return } // one socket per connection
         closedByUser = false
+        if foregroundObserver == nil {
+            // UIApplication.willEnterForegroundNotification, by name: the SDK imports no UIKit
+            foregroundObserver = NotificationCenter.default.addObserver(
+                forName: Notification.Name("UIApplicationWillEnterForegroundNotification"),
+                object: nil,
+                queue: nil
+            ) { [weak self] _ in self?.reconnect() }
+        }
         // The backend checks NO HTTP headers here and ignores `domain`; the
         // query params are kept because the endpoint expects their shape.
         let url = opts.wsUrl ?? (
@@ -382,9 +430,6 @@ public actor SmarticoConnection {
             return
         }
 
-        // A second connect() while a socket is up replaces it; the old task's
-        // late callbacks are ignored (they no longer match `ws`).
-        ws?.cancel(with: .goingAway, reason: nil)
         let task = session.webSocketTask(with: u)
         // URLSession caps inbound messages at 1 MiB by default; OkHttp has no
         // such cap, and large maps (missions, translations) must not kill the
@@ -410,21 +455,28 @@ public actor SmarticoConnection {
      * delivers exactly one message per `receive` call. A receive failure means
      * the socket is gone.
      */
-    private nonisolated func receive(on task: URLSessionWebSocketTask) {
+    private nonisolated func receive(on task: URLSessionWebSocketTask, pending: String = "") {
         task.receive { [weak self] result in
             guard let self = self else { return }
             switch result {
             case .success(let message):
+                var text: String
                 switch message {
-                case .string(let text):
-                    self.post { $0.socketDidReceive(task, text) }
-                case .data(let data):
-                    if let text = String(data: data, encoding: .utf8) {
-                        self.post { $0.socketDidReceive(task, text) }
-                    }
-                @unknown default:
-                    break
+                case .string(let s): text = s
+                case .data(let data): text = String(decoding: data, as: UTF8.self)
+                @unknown default: text = ""
                 }
+                #if !canImport(Darwin)
+                // shortcut: Linux Foundation hands over a large message in pieces; join them until they
+                // parse. Only for Linux checks; iOS delivers whole messages.
+                text = pending + text
+                if (try? JSON.parse(text)) == nil {
+                    self.receive(on: task, pending: text)
+                    return
+                }
+                #endif
+                let whole = text
+                if !whole.isEmpty { self.post { $0.socketDidReceive(task, whole) } }
                 self.receive(on: task)
             case .failure(let error):
                 self.post { $0.socketDidEnd(task, error) }
@@ -473,13 +525,14 @@ public actor SmarticoConnection {
     private func handleOpen() {
         socketOpen = true
         log("socket open")
+        initSent = storedCopy(INIT_COPY)
         sendLifecycle(Cid.INIT, initPayload())
     }
 
     /** The INIT (cid 3) payload. */
-    nonisolated func initPayload() -> JSONObject {
+    func initPayload() -> JSONObject {
         let cleanKey = Env.cleanLabelKey(labelKey)
-        return [
+        var payload: JSONObject = [
             "label_name": .string(cleanKey),
             "label_key": .string(cleanKey),
             "brand_key": JSON(opts.brandKey),
@@ -491,7 +544,11 @@ public actor SmarticoConnection {
             // backend reject the connection AND block the client IP for
             // ~60 min. Never send an empty one.
             "session_id": .string(guid()),
+            "pv": JSON(PROTOCOL_VERSION),
+            "client": .string("smartico-sdk"),
         ]
+        if let sent = initSent { payload["hash_code"] = .string(sent.h) }
+        return payload
     }
 
     /** Lifecycle/keepalive messages bypass the identified gate. */
@@ -567,9 +624,14 @@ public actor SmarticoConnection {
         switch cid {
         case Cid.INIT_RESPONSE:
             if errCode == 0 {
+                // no payload.pv means version 1
+                let pv = obj["payload"]?["pv"]?.int ?? 1
+                if pv != PROTOCOL_VERSION { log("protocol version: asked", "\(PROTOCOL_VERSION)", "agreed", "\(pv)") }
                 // INIT_RESPONSE carries the public label settings (CDN URLs,
                 // feature flags…).
-                if let settings = obj["settings"]?.object { labelSettings = settings }
+                guard let settings = applyStoredSettings(obj) else { return }
+                labelSettings = settings
+                reconnectAttempt = 0
                 runIdentify() // SDK calls getUser() itself, then sends IDENTIFY
             } else {
                 log("INIT failed", JSON.object(obj).jsonString())
@@ -668,17 +730,113 @@ public actor SmarticoConnection {
         identified = false
         keepalive?.cancel(); keepalive = nil
         if opts.reconnect && !closedByUser {
-            Task { [weak self] in
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                await self?.reconnect()
+            let delay = RECONNECT_DELAYS_MS[min(reconnectAttempt, RECONNECT_DELAYS_MS.count - 1)]
+            reconnectAttempt += 1
+            reconnectTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000)
+                if Task.isCancelled { return }
+                await self?.delayedReconnect()
             }
         }
     }
 
     /** The delayed reconnect; a close() that landed during the delay wins. */
-    private func reconnect() {
+    private func delayedReconnect() {
+        reconnectTask = nil
         if closedByUser { return }
         doConnect()
+    }
+
+    private func reconnectIfWaiting() {
+        guard !closedByUser, ws == nil, let task = reconnectTask else { return }
+        task.cancel()
+        reconnectTask = nil
+        log("reconnecting now")
+        doConnect()
+    }
+
+    // -- stored copies ----------------------------------------------------------
+
+    /**
+     * INIT settings hash: full settings are stored with their hash;
+     * `settings: {}` with the hash INIT sent means unchanged, so the stored
+     * copy is used. Returns nil when the socket reopens to get full settings.
+     */
+    private func applyStoredSettings(_ obj: JSONObject) -> JSONObject? {
+        let settings = obj["settings"]?.object
+        guard let hash = hashOf(obj) else {
+            keepCopy(INIT_COPY, nil)
+            return settings ?? labelSettings
+        }
+        if let settings = settings, !settings.isEmpty {
+            keepCopy(INIT_COPY, StoredCopy(h: hash, v: .object(settings)))
+            initResent = false
+            return settings
+        }
+        if let sent = initSent, sent.h == hash, let stored = sent.v.object {
+            initResent = false
+            return stored
+        }
+        // "unchanged" for settings this app does not hold. The server takes one
+        // INIT per socket, so reopen it: the next INIT goes without a hash.
+        keepCopy(INIT_COPY, nil)
+        if initResent { return settings ?? [:] }
+        initResent = true
+        log("INIT settings: unchanged for a copy not held, reconnecting")
+        ws?.cancel(with: .normalClosure, reason: nil)
+        return nil
+    }
+
+    /**
+     * Level map hash: the request carries the hash of the stored map;
+     * `levels: []` with the same hash means unchanged, so the stored map goes
+     * into the response.
+     */
+    private func requestLevelMap(expectCid: Int, payload: JSONObject, extUserId: String?) async throws -> JSONObject {
+        let sent = storedCopy(LEVEL_MAP_COPY)
+        var withHash = payload
+        if let sent = sent { withHash["hash_code"] = .string(sent.h) }
+        var res = try await enqueue(cid: ClassId.GET_LEVEL_MAP_REQUEST, expectCid: expectCid, payload: withHash, extUserId: extUserId)
+        if (res["errCode"]?.int ?? 0) != 0 { return res }
+        let levels = res["levels"]?.array ?? []
+        guard let hash = hashOf(res) else {
+            keepCopy(LEVEL_MAP_COPY, nil)
+            return res
+        }
+        if levels.isEmpty, let sent = sent {
+            if sent.h == hash {
+                res["levels"] = sent.v
+                return res
+            }
+            // "unchanged" for a map other than the one sent: ask again without a hash
+            keepCopy(LEVEL_MAP_COPY, nil)
+            return try await requestLevelMap(expectCid: expectCid, payload: payload, extUserId: extUserId)
+        }
+        keepCopy(LEVEL_MAP_COPY, StoredCopy(h: hash, v: .array(levels)))
+        return res
+    }
+
+    private nonisolated func copyKey(_ name: String) -> String {
+        "__sm_\(name)_\(Env.cleanLabelKey(labelKey))_\(opts.brandKey ?? "")"
+    }
+
+    /** The stored copy, or nil when there is none or it does not read. */
+    private nonisolated func storedCopy(_ name: String) -> StoredCopy? {
+        guard let text = UserDefaults.standard.string(forKey: copyKey(name)),
+              let o = (try? JSON.parse(text))?.object,
+              let h = o["h"]?.string, !h.isEmpty,
+              let v = o["v"], !v.isNull else { return nil }
+        return StoredCopy(h: h, v: v)
+    }
+
+    /** Store a copy (nil drops it). */
+    private nonisolated func keepCopy(_ name: String, _ copy: StoredCopy?) {
+        let key = copyKey(name)
+        if let c = copy {
+            UserDefaults.standard.set(JSON.object(["h": .string(c.h), "v": c.v]).jsonString(sortedKeys: false), forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 
     private func scheduleKeepalive() {
@@ -760,6 +918,15 @@ public actor SmarticoConnection {
     nonisolated func log(_ args: String...) {
         if opts.debug { smarticoLog("[Smartico] " + args.joined(separator: " ")) }
     }
+}
+
+private let INIT_COPY = "init_settings"
+private let LEVEL_MAP_COPY = "level_map"
+
+/** The message's hash_code as a string; nil when absent or empty. */
+private func hashOf(_ obj: JSONObject) -> String? {
+    guard let h = obj["hash_code"]?.string, !h.isEmpty else { return nil }
+    return h
 }
 
 /**

@@ -96,6 +96,17 @@ Four things to know about the call shape:
 - Listener callbacks run **on the main queue**, in order. Every iOS host is a UI
   host, so a callback can touch UI state directly.
 
+The connection:
+
+- One socket per connection. After an unexpected close it reconnects after 1, 2,
+  4 and 8 seconds, then every 10 seconds; when the app returns to the
+  foreground, at once. `Smartico.reconnect()` does the same on demand (e.g. on a
+  network-restored event).
+- INIT sends protocol version 2 (smaller mini-game replies) and the SDK marker.
+- The label settings and the level map are stored in `UserDefaults` (keys
+  `__sm_*`) with the hash the server gave them. The next connection sends the
+  hash, and the server leaves out data that has not changed.
+
 The environment is derived from the label key — a 38-character key ends in
 `-<env digit>`, so `Env.wsUrl(_:)` resolves the right host without any
 configuration. See `Transport/Protocol.swift`.
@@ -165,8 +176,8 @@ The pages are written for JavaScript, so read them with this translation:
 | `import { TMissionOrBadge } from '@smartico/public-api'` | nothing to import — the type is in this module, under the same name |
 | the nine `gamePick*` methods | not implemented |
 
-The types are generated from `@smartico/public-api` **0.0.434** (the version in
-each file's header under `Types/`), so the docs at that version are the ones
+The types are generated from the `@smartico/public-api` version named in each
+file's header under `Types/`, so the docs at that version are the ones
 that match. The field descriptions travel with the types: the generator copies
 the JSDoc onto every struct and field, so Xcode's Quick Help on
 `TMissionOrBadge.is_completed` shows the same text as the page.
@@ -311,14 +322,13 @@ unchanged. This repository is developed with Xcode 26.6 (Swift 6.3.3).
 
 ## Regenerating the types
 
-After bumping `@smartico/public-api`:
-
 ```bash
 cd codegen && npm ci && npm run gen
 ```
 
-(`npm install` instead of `npm ci` when bumping the pinned version.)
-`npm run gen` rewrites `Sources/SmarticoPublicAPI/Types/` from scratch; then
+`npm run gen` first installs the latest `@smartico/public-api`, so there is no
+version to bump by hand; each generated file's header names the version it
+came from. It rewrites `Sources/SmarticoPublicAPI/Types/` from scratch; then
 review the diff and rebuild. It deletes the output directory first, so
 hand-edits to `Types/` do not survive — anything the mechanical mapping cannot
 decide belongs in `codegen/mappings.ts`:
@@ -372,7 +382,7 @@ the index.
 
 Two harnesses, and they answer different questions.
 
-**`npm run signatures`** — offline. Reads `Api/*.swift` and the pinned `.d.ts`
+**`npm run signatures`** — offline. Reads `Api/*.swift` and the installed `.d.ts`
 and compares method names and parameters. Catches a method that was never
 ported or whose signature drifted. Run it after every regeneration.
 

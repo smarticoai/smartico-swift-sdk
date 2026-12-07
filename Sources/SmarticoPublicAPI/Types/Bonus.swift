@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -17,6 +17,8 @@ public struct Bonus: Codable, Hashable, Sendable {
     public var bonusStatusId: Int64?
     public var labelBonusTemplateMetaMap: BonusTemplateMetaMap?
     public var bonusMetaMap: BonusMetaMap?
+    /// JSON text; `bonus_amount` is the amount this bonus was given with (dynamic bonuses, jackpot wins).
+    public var activityDetails: String?
 
     public init(
         id: Int64? = nil,
@@ -31,7 +33,8 @@ public struct Bonus: Codable, Hashable, Sendable {
         userId: Double? = nil,
         bonusStatusId: Int64? = nil,
         labelBonusTemplateMetaMap: BonusTemplateMetaMap? = nil,
-        bonusMetaMap: BonusMetaMap? = nil
+        bonusMetaMap: BonusMetaMap? = nil,
+        activityDetails: String? = nil
     ) {
         self.id = id
         self.redeemable = redeemable
@@ -46,6 +49,7 @@ public struct Bonus: Codable, Hashable, Sendable {
         self.bonusStatusId = bonusStatusId
         self.labelBonusTemplateMetaMap = labelBonusTemplateMetaMap
         self.bonusMetaMap = bonusMetaMap
+        self.activityDetails = activityDetails
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,5 +67,6 @@ public struct Bonus: Codable, Hashable, Sendable {
         self.bonusStatusId = try c.lenientInt64("bonusStatusId")
         self.labelBonusTemplateMetaMap = try c.lenientObject(BonusTemplateMetaMap.self, "labelBonusTemplateMetaMap")
         self.bonusMetaMap = try c.lenientObject(BonusMetaMap.self, "bonusMetaMap")
+        self.activityDetails = try c.lenientString("activityDetails")
     }
 }

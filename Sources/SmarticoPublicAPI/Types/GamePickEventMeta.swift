@@ -1,9 +1,9 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
 
-/// GamePickEventMeta describes metadata for a MatchX or Quiz event, including team info and sport context
+/// GamePickEventMeta describes metadata for a MatchX, Quiz or Bingo event, including team info and sport context
 public struct GamePickEventMeta: Codable, Hashable, Sendable {
     /// List of possible answer options for the quiz question
     public var answers: JSON?

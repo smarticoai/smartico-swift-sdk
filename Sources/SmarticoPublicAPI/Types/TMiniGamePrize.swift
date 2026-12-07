@@ -1,4 +1,4 @@
-// GENERATED from @smartico/public-api 0.0.434 — DO NOT EDIT.
+// GENERATED from @smartico/public-api 0.0.466 — DO NOT EDIT.
 // Regenerate: cd codegen && npm run gen
 
 import Foundation
@@ -11,9 +11,11 @@ public struct TMiniGamePrize: Codable, Hashable, Sendable {
     public var name: String?
     /// The type of the prize — see {@link MiniGamePrizeTypeName} ('no-prize', 'points', 'gems-and-diamonds', 'spin', 'bonus', 'jackpot', 'raffle-ticket', 'mission', 'change-level', 'manual')
     public var prize_type: String?
-    /// Numeric value of the prize in case it's 'points' or 'spin' type. For other types of prizes this value is not relevant.
-    /// For example for prize  '100 points' the prize_value will be 100. For '100 free spins' the prize_value will be 100.
+    /// Amount of the prize: points for 'points', attempts for 'spin', gems or diamonds for 'gems-and-diamonds' (their sum when the prize gives both), tickets for 'raffle-ticket'. Not relevant for other types.
+    /// For example for prize '100 points' the prize_value will be 100, for '100 free spins' 100, for '50 Diamonds' 50.
     public var prize_value: Double?
+    /// For 'gems-and-diamonds' prizes — which currency the prize gives: 'gems', 'diamonds', or 'gems-and-diamonds' (both; `prize_value` is then their sum). Absent for other types
+    public var gems_diamonds_type: String?
     /// Custom font size in px for rendering the prize name on the game surface (e.g. a wheel sector), desktop
     public var font_size: Double?
     /// Custom font size in px for the prize name, mobile; falls back to `font_size` when absent
@@ -44,7 +46,7 @@ public struct TMiniGamePrize: Codable, Hashable, Sendable {
     public var second_btn_action_title: String?
     /// Message when the prize pool is empty for that specific prize
     public var out_of_stock_message: String?
-    /// Remaining stock of the prize — decrements on each win, refunded if the spin is finalised as lost. Populated only when the template's `expose_game_stat_on_api` is enabled; always populated for MatchX / Quiz games
+    /// Remaining stock of the prize — decrements on each win, refunded if the spin is finalised as lost. Populated only when the template's `expose_game_stat_on_api` is enabled; always populated for MatchX / Quiz / Bingo games
     public var pool: Double?
     /// Initial (configured) stock of the prize. Populated regardless of `expose_game_stat_on_api`
     public var pool_initial: Double?
@@ -80,6 +82,7 @@ public struct TMiniGamePrize: Codable, Hashable, Sendable {
         name: String? = nil,
         prize_type: String? = nil,
         prize_value: Double? = nil,
+        gems_diamonds_type: String? = nil,
         font_size: Double? = nil,
         font_size_mobile: Double? = nil,
         icon: String? = nil,
@@ -115,6 +118,7 @@ public struct TMiniGamePrize: Codable, Hashable, Sendable {
         self.name = name
         self.prize_type = prize_type
         self.prize_value = prize_value
+        self.gems_diamonds_type = gems_diamonds_type
         self.font_size = font_size
         self.font_size_mobile = font_size_mobile
         self.icon = icon
@@ -153,6 +157,7 @@ public struct TMiniGamePrize: Codable, Hashable, Sendable {
         self.name = try c.lenientString("name")
         self.prize_type = try c.lenientString("prize_type")
         self.prize_value = try c.lenientDouble("prize_value")
+        self.gems_diamonds_type = try c.lenientString("gems_diamonds_type")
         self.font_size = try c.lenientDouble("font_size")
         self.font_size_mobile = try c.lenientDouble("font_size_mobile")
         self.icon = try c.lenientString("icon")
