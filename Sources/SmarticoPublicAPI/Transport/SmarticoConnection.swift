@@ -12,7 +12,7 @@ import FoundationNetworking // URLSession on Linux
  *  - correlates responses to requests by uuid (with a cid fallback — the
  *    server does NOT echo the request uuid for every response type),
  *  - keeps the connection alive with PING/PONG (29s of silence → PING),
- *  - resets and reconnects on close (1, 2, 4, 8, then every 10 s; at once
+ *  - resets and reconnects on close (about 1, 2, 4, 8, then about every 30 s, randomized; at once
  *    when the app returns to the foreground),
  *  - stores the INIT settings and the level map with their hash, so the
  *    server does not send them again while they are unchanged.
@@ -735,7 +735,9 @@ public actor SmarticoConnection {
         identified = false
         keepalive?.cancel(); keepalive = nil
         if opts.reconnect && !closedByUser {
-            let delay = RECONNECT_DELAYS_MS[min(reconnectAttempt, RECONNECT_DELAYS_MS.count - 1)]
+            // a random half spreads the clients that dropped together, so they don't come back in one wave
+            let base = RECONNECT_DELAYS_MS[min(reconnectAttempt, RECONNECT_DELAYS_MS.count - 1)]
+            let delay = base / 2 + Int.random(in: 0...base / 2)
             reconnectAttempt += 1
             reconnectTask = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000)

@@ -98,8 +98,9 @@ Four things to know about the call shape:
 
 The connection:
 
-- One socket per connection. After an unexpected close it reconnects after 1, 2,
-  4 and 8 seconds, then every 10 seconds; when the app returns to the
+- One socket per connection. After an unexpected close it reconnects after about
+  1, 2, 4 and 8 seconds, then about every 30 seconds (randomized, so clients
+  that dropped together don't return together); when the app returns to the
   foreground, at once. `Smartico.reconnect()` does the same on demand (e.g. on a
   network-restored event).
 - INIT sends protocol version 2 (smaller mini-game replies) and the SDK marker.
