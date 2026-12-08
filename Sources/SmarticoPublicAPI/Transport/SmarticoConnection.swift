@@ -178,7 +178,12 @@ public actor SmarticoConnection {
             conn.foregroundObserver = nil
             conn.flusher?.cancel(); conn.flusher = nil
             conn.keepalive?.cancel(); conn.keepalive = nil
-            conn.ws?.cancel(with: .normalClosure, reason: nil)
+            // detach first: a connect() right after close() opens a fresh socket,
+            // and the old socket's late callbacks are ignored
+            guard let old = conn.ws else { return }
+            conn.ws = nil
+            old.cancel(with: .normalClosure, reason: nil)
+            conn.handleClose("closed by the app")
         }
     }
 
