@@ -1,8 +1,5 @@
 # Smartico Swift SDK
 
-<!-- These badges only resolve once github.com/smarticoai/smartico-swift-sdk is
-     public (and, for the Swift Package Index one, submitted to
-     swiftpackageindex.com). Until then they render as "not found". -->
 [![Latest tag](https://img.shields.io/github/v/tag/smarticoai/smartico-swift-sdk?label=version)](https://github.com/smarticoai/smartico-swift-sdk/tags)
 [![Swift Package Index](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fsmarticoai%2Fsmartico-swift-sdk%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/smarticoai/smartico-swift-sdk)
 
@@ -22,7 +19,7 @@ binary and no registry. In `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/smarticoai/smartico-swift-sdk", from: "0.1.0"),
+    .package(url: "https://github.com/smarticoai/smartico-swift-sdk", from: "0.1.1"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -356,8 +353,8 @@ There is nothing to upload and nothing to sign: SwiftPM reads versions from git
 tags, so a release is a semver tag pushed to the public repository.
 
 ```bash
-git tag 0.1.0
-git push origin 0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
 Consumers on `from: "0.1.0"` pick it up on their next resolve (Xcode:
